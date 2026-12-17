@@ -1,4 +1,4 @@
-const CACHE_NAME = 'oficina-do-noel-v6';
+const CACHE_NAME = 'oficina-do-noel-v7';
 
 const APP_SHELL = [
   './',
@@ -10,6 +10,7 @@ const APP_SHELL = [
   './assets/icons/icon-512.png',
   './src/main.js',
   './src/game.js',
+  './src/gallery3d.js',
   './src/config.js',
   './src/iso.js',
   './src/audio.js',

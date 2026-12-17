@@ -2570,3 +2570,220 @@ body {
     display: flex;
   }
 }
+
+/* ==================== 3D Model Gallery Viewer ==================== */
+.overlay-card.gallery-card {
+  width: min(920px, 95vw);
+  height: min(600px, 90dvh);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.gallery-layout {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+.gallery-stage-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 10px;
+}
+
+.gallery-stage-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 180px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 3px solid var(--wood-mid);
+  box-shadow: 0 0 0 2px var(--gold), inset 0 0 40px rgba(0, 0, 0, 0.35);
+  background: radial-gradient(circle at 50% 42%, #29466e 0%, #15253e 58%, #0b1424 100%);
+}
+
+#gallery-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+#gallery-canvas:active {
+  cursor: grabbing;
+}
+
+.gallery-drag-hint {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #fef3c7;
+  border: 1.5px solid rgba(251, 191, 36, 0.55);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.gallery-anim-btn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  background: linear-gradient(180deg, #38a169 0%, #24724a 100%);
+  color: #fffef9;
+  border: 2px solid var(--gold);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.gallery-info-bar {
+  flex-shrink: 0;
+  background: linear-gradient(180deg, #ffffff 0%, #fff6e6 100%);
+  border: 2px solid #cfa576;
+  border-radius: 14px;
+  padding: 10px 14px;
+  text-align: left;
+}
+
+.gallery-info-bar h2 {
+  margin: 4px 0 2px;
+  font-size: 1.2rem;
+  color: var(--berry-dark);
+}
+
+.gallery-desc {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--wood-deep);
+  line-height: 1.35;
+}
+
+.gallery-side-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 8px;
+}
+
+.gallery-side-head {
+  flex-shrink: 0;
+  text-align: center;
+}
+
+.gallery-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  padding: 2px 4px 4px 2px;
+  align-content: start;
+}
+
+.gallery-item-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: linear-gradient(180deg, #ffffff 0%, #fff5e3 100%);
+  border: 2px solid #cfa576;
+  border-radius: 12px;
+  padding: 7px 9px;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  cursor: pointer;
+  text-align: left;
+  box-shadow: 0 2px 0 rgba(122, 73, 33, 0.22);
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.gallery-item-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--berry);
+}
+
+.gallery-item-btn.active {
+  background: linear-gradient(180deg, #fff4cc 0%, #fde293 100%);
+  border-color: var(--berry);
+  color: var(--berry-dark);
+  box-shadow: 0 0 0 2px rgba(200, 29, 37, 0.2), 0 2px 0 rgba(143, 17, 22, 0.3);
+}
+
+.gallery-item-emoji {
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.gallery-item-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-height: 540px), ((max-width: 960px) and (pointer: coarse)) {
+  .overlay-card.gallery-card {
+    height: 94dvh;
+    width: min(820px, 96vw);
+    padding: 10px 12px;
+  }
+
+  .gallery-layout {
+    grid-template-columns: 1.25fr 1fr;
+    gap: 10px;
+  }
+
+  .gallery-stage-col {
+    gap: 6px;
+  }
+
+  .gallery-stage-wrap {
+    min-height: 120px;
+    border-radius: 14px;
+  }
+
+  .gallery-info-bar {
+    padding: 6px 10px;
+  }
+
+  .gallery-info-bar h2 {
+    font-size: 1rem;
+    margin: 2px 0 1px;
+  }
+
+  .gallery-desc {
+    font-size: 0.74rem;
+    line-height: 1.25;
+  }
+
+  .gallery-list {
+    gap: 5px;
+  }
+
+  .gallery-item-btn {
+    padding: 5px 7px;
+    font-size: 0.75rem;
+    border-radius: 10px;
+  }
+
+  .gallery-item-emoji {
+    font-size: 0.98rem;
+  }
+}

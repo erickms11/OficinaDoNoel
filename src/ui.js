@@ -1,4 +1,5 @@
 import { DAYS, ITEMS, UPGRADES } from './config.js';
+import { GALLERY_ENTRIES, GalleryViewer3D } from './gallery3d.js';
 import { analyzeAssemblySlots } from './game.js';
 
 const BRAZILIAN_KIDS = [
@@ -689,8 +690,16 @@ export class UIManager {
     this.layoutBar.querySelector('#layout-done-btn')?.addEventListener('click', () => this.callbacks.onFinishLayout?.());
   }
 
+  _disposeGallery() {
+    if (this.galleryViewer) {
+      this.galleryViewer.dispose();
+      this.galleryViewer = null;
+    }
+  }
+
   renderOverlay(game, hasSave) {
     if (game.status === 'playing' || game.status === 'layout') {
+      this._disposeGallery();
       this.backdrop.classList.add('hidden');
       this.lastOverlayKey = null;
       return;
@@ -709,9 +718,14 @@ export class UIManager {
     }
     this.lastOverlayKey = overlayKey;
 
+    if (game.status !== 'gallery') {
+      this._disposeGallery();
+    }
+
     this.backdrop.classList.remove('hidden');
     this.card.classList.toggle('splash-card', game.status === 'splash');
     this.card.classList.toggle('story-card', game.status === 'intro_story' || game.status === 'outro_story');
+    this.card.classList.toggle('gallery-card', game.status === 'gallery');
 
     if (game.status === 'intro_story' || game.status === 'outro_story') {
       const isOutro = game.status === 'outro_story';
@@ -769,13 +783,97 @@ export class UIManager {
               : `<button id="ov-start" class="btn-primary">✨ Iniciar Novo Jogo</button>
                  <button class="btn-secondary" disabled>📂 Carregar Jogo (sem save)</button>`
           }
+          <button id="ov-gallery" class="btn-secondary">🎁 Galeria 3D</button>
           <button id="ov-credits" class="btn-secondary">📜 Créditos</button>
         </div>
       `;
       this.card.querySelector('#ov-start')?.addEventListener('click', () => this.callbacks.onStartNewGameWithStory?.());
       this.card.querySelector('#ov-continue')?.addEventListener('click', () => this.callbacks.onStartDay(game.maxUnlockedDay));
       this.card.querySelector('#ov-new')?.addEventListener('click', () => this.callbacks.onResetGame());
+      this.card.querySelector('#ov-gallery')?.addEventListener('click', () => this.callbacks.onOpenGallery?.());
       this.card.querySelector('#ov-credits')?.addEventListener('click', () => this.callbacks.onOpenCredits?.());
+      return;
+    }
+
+    if (game.status === 'gallery') {
+      const initial = GALLERY_ENTRIES[0];
+      const listHtml = GALLERY_ENTRIES.map(
+        (entry, idx) => `
+          <button class="gallery-item-btn ${idx === 0 ? 'active' : ''}" data-model-id="${entry.id}" type="button">
+            <span class="gallery-item-emoji">${entry.emoji}</span>
+            <span class="gallery-item-name">${entry.name}</span>
+          </button>`
+      ).join('');
+
+      this.card.innerHTML = `
+        <div class="gallery-layout">
+          <div class="gallery-stage-col">
+            <div class="gallery-stage-wrap">
+              <canvas id="gallery-canvas"></canvas>
+              <span class="gallery-drag-hint">🔄 Arraste para girar 360°</span>
+              <button id="gallery-anim-btn" class="gallery-anim-btn" type="button">🚶 Ver Andando</button>
+            </div>
+            <div class="gallery-info-bar">
+              <div>
+                <span id="gallery-cat" class="modal-badge">${initial.category}</span>
+                <h2 id="gallery-title">${initial.emoji} ${initial.name}</h2>
+                <p id="gallery-desc" class="gallery-desc">${initial.desc}</p>
+              </div>
+            </div>
+          </div>
+          <div class="gallery-side-col">
+            <div class="gallery-side-head">
+              <span class="modal-badge">🎁 Modelos 3D (${GALLERY_ENTRIES.length})</span>
+            </div>
+            <div class="gallery-list">${listHtml}</div>
+            <div class="btn-row">
+              <button id="ov-gallery-back" class="btn-secondary">← Voltar ao Menu</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const canvas = this.card.querySelector('#gallery-canvas');
+      const titleEl = this.card.querySelector('#gallery-title');
+      const catEl = this.card.querySelector('#gallery-cat');
+      const descEl = this.card.querySelector('#gallery-desc');
+      const animBtn = this.card.querySelector('#gallery-anim-btn');
+
+      this._disposeGallery();
+      const viewer = new GalleryViewer3D(canvas);
+      this.galleryViewer = viewer;
+
+      const updateSelection = (modelId) => {
+        const entry = viewer.selectModel(modelId);
+        if (titleEl) titleEl.textContent = `${entry.emoji} ${entry.name}`;
+        if (catEl) catEl.textContent = entry.category;
+        if (descEl) descEl.textContent = entry.desc;
+        if (animBtn) {
+          animBtn.classList.toggle('hidden', !entry.hasAnimToggle);
+          animBtn.textContent = '🚶 Ver Andando';
+        }
+        this.card.querySelectorAll('.gallery-item-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.modelId === entry.id);
+        });
+      };
+
+      updateSelection(initial.id);
+      requestAnimationFrame(() => viewer.resize());
+
+      this.card.querySelectorAll('.gallery-item-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.callbacks.onGallerySelect?.();
+          updateSelection(btn.dataset.modelId);
+        });
+      });
+
+      animBtn?.addEventListener('click', () => {
+        const nextWalk = !viewer.elfWalking;
+        viewer.setElfWalking(nextWalk);
+        animBtn.textContent = nextWalk ? '🧍 Ver Parado' : '🚶 Ver Andando';
+      });
+
+      this.card.querySelector('#ov-gallery-back')?.addEventListener('click', () => this.callbacks.onCloseGallery?.());
       return;
     }
 

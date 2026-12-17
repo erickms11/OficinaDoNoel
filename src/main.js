@@ -100,6 +100,18 @@ const ui = new UIManager({
     sound.play('click');
     game.status = 'title';
   },
+  onOpenGallery: () => {
+    requestMobileFullscreenAndLandscape();
+    sound.play('click');
+    game.status = 'gallery';
+  },
+  onCloseGallery: () => {
+    sound.play('click');
+    game.status = 'title';
+  },
+  onGallerySelect: () => {
+    sound.play('click');
+  },
   onStartDay: (dayNum) => {
     requestMobileFullscreenAndLandscape();
     sound.selectTrackForDay(dayNum);
@@ -467,7 +479,7 @@ window.addEventListener('keydown', (e) => {
       game.prepareDay(1);
       saveProgress();
     }
-  } else if (game.status === 'credits' && e.code === 'Escape') {
+  } else if ((game.status === 'credits' || game.status === 'gallery') && e.code === 'Escape') {
     e.preventDefault();
     game.status = 'title';
   } else if (game.status === 'letters' && (e.code === 'Escape' || e.code === 'Enter')) {
