@@ -1,4 +1,4 @@
-const CACHE_NAME = 'oficina-do-noel-v9';
+const CACHE_NAME = 'oficina-do-noel-v10';
 
 const APP_SHELL = [
   './',

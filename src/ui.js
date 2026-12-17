@@ -406,52 +406,30 @@ export class UIManager {
     this.muteBtn.textContent = muted ? '🔇' : '🔊';
   }
 
-  updateTooltip(station, clientX, clientY, hoverPart = null, activeToyIds = null) {
+  updateTooltip(station, _clientX, _clientY, hoverPart = null) {
     if (!station || !station.unlocked) {
       this.tooltip.classList.add('hidden');
       return;
     }
 
     let titleText = station.name;
-    let statusText = station.hint || '';
+    let statusText = '';
     if (hoverPart === 'ready_item' && station.state === 'ready' && station.readyItem) {
-      titleText = `✨ ${ITEMS[station.readyItem].name} (Pronto!)`;
-      statusText = 'Clique neste item para colocar na cestinha!';
-    } else if (station.state === 'choosing') {
-      statusText =
-        station.type === 'assembly'
-          ? 'Escolha qual brinquedo montar no menu acima!'
-          : 'Escolha qual molde esculpir no menu acima!';
+      titleText = `✨ ${ITEMS[station.readyItem].name}`;
+      statusText = 'Pronto';
     } else if (station.state === 'ready' && station.readyItem) {
-      statusText = 'Clique no item pronto acima para pegar!';
+      statusText = `Pronto: ${ITEMS[station.readyItem].name}`;
     } else if (station.state === 'processing') {
       const rem = Math.max(0, station.totalTime - station.progress).toFixed(1);
-      statusText = `Produzindo... (${rem}s)`;
-    } else if (station.type === 'assembly' && station.slots.length > 0) {
-      const grouped = new Map();
-      for (const id of station.slots) {
-        grouped.set(id, (grouped.get(id) || 0) + 1);
-      }
-      const names = [...grouped.entries()]
-        .map(([id, qty]) => `${qty > 1 ? `${qty}× ` : ''}${ITEMS[id].name}`)
-        .join(' + ');
-      const hints = [
-        ...analyzeAssemblySlots(station.slots, activeToyIds && activeToyIds.length ? activeToyIds : undefined)
-          .validNextItems,
-      ]
-        .map((id) => ITEMS[id].name)
-        .join(' ou ');
-      statusText = `Na bancada: ${names}${hints ? ` (falta ${hints})` : ''}`;
+      statusText = `${rem}s`;
+    } else if (station.type === 'assembly' && station.targetToy) {
+      statusText = ITEMS[station.targetToy]?.name || '';
     }
 
-    this.tooltip.innerHTML = `<strong>${titleText}</strong><span>${statusText}</span>`;
+    this.tooltip.innerHTML = statusText
+      ? `<strong>${titleText}</strong><span>• ${statusText}</span>`
+      : `<strong>${titleText}</strong>`;
     this.tooltip.classList.remove('hidden');
-
-    const wrapRect = this.tooltip.parentElement.getBoundingClientRect();
-    const left = Math.min(wrapRect.width - 250, Math.max(10, clientX - wrapRect.left + 14));
-    const top = Math.min(wrapRect.height - 80, Math.max(10, clientY - wrapRect.top - 12));
-    this.tooltip.style.left = `${left}px`;
-    this.tooltip.style.top = `${top}px`;
   }
 
   renderHUD(game) {
