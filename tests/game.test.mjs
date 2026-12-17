@@ -561,3 +561,44 @@ test('all 10 toy recipes are strictly prefix-free and match uniquely', () => {
     }
   }
 });
+
+test('Assembly and Carpentry filter strictly by newly deposited item and hide completed orders', () => {
+  const game = new ToyFactoryGame();
+  game.startDay(2); // Orders: car, bear, horse
+  const asm = game.getStation('assembly_1');
+  game.elf.gx = asm.interactTile.gx;
+  game.elf.gy = asm.interactTile.gy;
+
+  // Suppose leftover paint is already on the bench, and player drops plush_part
+  asm.slots = ['paint'];
+  game.elf.tray = ['plush_part'];
+  game.enqueueStation('assembly_1');
+  stepGame(game, 0.1);
+  // plush_part only matches bear on Day 2 (NOT car!), so it auto-selects bear without showing car
+  assert.equal(asm.state, 'idle');
+  assert.equal(asm.targetToy, 'bear');
+
+  // Now mark car as completely delivered (2/2)
+  game.orders.car.delivered = game.orders.car.target;
+  const carp = game.getStation('carpentry_1');
+  game.elf.gx = carp.interactTile.gx;
+  game.elf.gy = carp.interactTile.gy;
+  game.elf.tray = ['wood'];
+  game.enqueueStation('carpentry_1');
+  stepGame(game, 0.1);
+  // Carpentry should hide car_base since car is already complete, leaving only horse_base
+  assert.deepEqual(carp.chooseOptions, ['horse_base']);
+
+  // Also test fabric on Day 2 when bear is already complete: only horse should remain
+  game.orders.bear.delivered = game.orders.bear.target;
+  asm.slots = [];
+  asm.targetToy = null;
+  asm.state = 'idle';
+  game.elf.gx = asm.interactTile.gx;
+  game.elf.gy = asm.interactTile.gy;
+  game.elf.tray = ['fabric'];
+  game.enqueueStation('assembly_1');
+  stepGame(game, 0.1);
+  assert.equal(asm.state, 'idle');
+  assert.equal(asm.targetToy, 'horse');
+});

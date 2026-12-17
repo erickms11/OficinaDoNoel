@@ -519,14 +519,25 @@ export class ToyFactoryGame {
     }
   }
 
+  getPendingToyIds() {
+    const pending = Object.entries(this.orders || {})
+      .filter(([, ord]) => (ord.delivered || 0) < (ord.target || 0))
+      .map(([toyId]) => toyId);
+    return pending.length > 0 ? pending : this.getActiveToyIds();
+  }
+
   getProcessorChoices(st) {
     if (!st || !st.outputChoices) return [];
-    const active = new Set(this.getActiveToyIds());
     const availableWood = Math.max(1, st.inputBuffer || 0);
-    const list = CARPENTRY_MOLDS.filter(
+    const pending = new Set(this.getPendingToyIds());
+    const pendingList = CARPENTRY_MOLDS.filter(
+      (m) => pending.has(m.toyId) && (ITEMS[m.itemId]?.woodCost || 1) <= availableWood
+    ).map((m) => m.itemId);
+    if (pendingList.length > 0) return pendingList;
+    const active = new Set(this.getActiveToyIds());
+    return CARPENTRY_MOLDS.filter(
       (m) => active.has(m.toyId) && (ITEMS[m.itemId]?.woodCost || 1) <= availableWood
     ).map((m) => m.itemId);
-    return list;
   }
 
   _beginProcessorInput(st) {
@@ -594,14 +605,17 @@ export class ToyFactoryGame {
     st.readyItem = null;
   }
 
-  getAssemblyChoices(st) {
+  getAssemblyChoices(st, depositedItems = null) {
     if (!st || st.type !== 'assembly' || !st.slots || st.slots.length === 0) return [];
-    const activeToys = this.getActiveToyIds();
-    const slotSet = new Set(st.slots);
-    return activeToys.filter((toyId) => {
+    const filterItems = depositedItems && depositedItems.length > 0 ? depositedItems : st.slots;
+    const filterSet = new Set(filterItems);
+    const matchesItem = (toyId) => {
       const recipe = ITEMS[toyId]?.ingredients || {};
-      return Object.keys(recipe).some((ing) => slotSet.has(ing));
-    });
+      return Object.keys(recipe).some((ing) => filterSet.has(ing));
+    };
+    const pendingMatches = this.getPendingToyIds().filter(matchesItem);
+    if (pendingMatches.length > 0) return pendingMatches;
+    return this.getActiveToyIds().filter(matchesItem);
   }
 
   getMissingIngredientsForToy(st, toyId) {
@@ -854,7 +868,9 @@ export class ToyFactoryGame {
           st.state = 'idle';
           st.chooseOptions = [];
         }
+        const prevSlotCount = st.slots.length;
         const deposited = this._depositCompatibleFromTray(st);
+        const newlyDeposited = deposited > 0 ? st.slots.slice(prevSlotCount) : [];
         if (deposited > 0) {
           if (st.state === 'processing') {
             this.addFloatingText(
@@ -864,14 +880,16 @@ export class ToyFactoryGame {
               '#a8f0c6'
             );
           } else {
-            // Check if targetToy is still waiting or if player brought a piece that can build multiple toys
-            const choices = this.getAssemblyChoices(st);
+            // Filter choices strictly by the item(s) just deposited and pending (incomplete) orders
+            const choices = this.getAssemblyChoices(st, newlyDeposited);
             const targetStillNeeds =
-              prevTarget && this.getMissingIngredientsForToy(st, prevTarget).length > 0;
+              prevTarget &&
+              this.getPendingToyIds().includes(prevTarget) &&
+              this.getMissingIngredientsForToy(st, prevTarget).length > 0;
             const depositedMatchesOther =
               !prevTarget ||
-              choices.length > 1 &&
-                st.slots.some((id) => !(id in (ITEMS[prevTarget]?.ingredients || {})));
+              (choices.length > 1 &&
+                newlyDeposited.some((id) => !(id in (ITEMS[prevTarget]?.ingredients || {}))));
 
             if (choices.length > 1 && (!targetStillNeeds || depositedMatchesOther)) {
               st.state = 'choosing';
@@ -879,7 +897,7 @@ export class ToyFactoryGame {
               st.chooseOptions = choices;
               this.addFloatingText(st.gx + 0.5, st.gy + 0.3, 'Escolha o brinquedo!', '#ffd166');
             } else {
-              if (!st.targetToy && choices.length === 1) {
+              if (choices.length === 1) {
                 st.targetToy = choices[0];
               }
               const target = st.targetToy;
