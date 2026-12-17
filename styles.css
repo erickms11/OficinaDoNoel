@@ -2182,55 +2182,205 @@ body {
     transform-origin: bottom center;
   }
 
-  /* Compact modals & splash for short mobile landscape viewports */
+  /* Compact modals, splash, main menu & story for mobile landscape viewports */
+  .overlay-backdrop {
+    padding: 8px 12px;
+  }
+
   .overlay-card {
-    padding: 16px 18px 14px;
-    max-height: 92dvh;
+    display: flex;
+    flex-direction: column;
+    padding: 14px 16px 12px;
+    max-height: 94dvh;
+    width: min(680px, 95vw);
     border-radius: 18px;
+    overflow: hidden;
   }
 
-  .overlay-card h1 {
-    font-size: 1.38rem;
-    margin-bottom: 4px;
+  .overlay-card.splash-card {
+    max-height: 96dvh;
+    gap: 10px;
+    padding: 6px;
+    overflow: visible;
+    justify-content: center;
   }
 
-  .overlay-card .lead {
-    font-size: 0.86rem;
-    margin-bottom: 10px;
+  .title-logo-img {
+    width: auto;
+    max-height: 56dvh;
+    max-width: 64vw;
   }
 
-  .briefing-list {
+  .btn-press-start {
+    font-size: 1.02rem;
+    padding: 10px 26px;
+  }
+
+  /* Main Menu: compact logo + 2-column button grid so all buttons fit without scrolling */
+  .menu-logo-img {
+    width: auto;
+    max-height: 30dvh;
+    margin: 0 auto 4px;
+  }
+
+  .main-menu-stack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
-    margin-bottom: 10px;
+    width: min(460px, 100%);
+    margin: 4px auto 2px;
   }
 
-  .briefing-card {
-    padding: 7px 11px;
-  }
-
-  .briefing-step-icon {
-    min-width: 28px;
-    height: 28px;
-    font-size: 0.92rem;
-  }
-
-  .briefing-step-icon .hud-item-svg {
-    width: 16px;
-    height: 16px;
-  }
-
-  .overlay-actions {
-    margin-top: 10px;
-    gap: 8px;
-  }
-
-  .btn {
-    padding: 8px 16px;
+  .main-menu-stack .btn-primary,
+  .main-menu-stack .btn-secondary {
+    padding: 8px 12px;
     font-size: 0.88rem;
   }
 
+  /* Story Cutscene: side-by-side image (left) + caption & controls (right) */
+  .overlay-card.story-card {
+    width: min(760px, 95vw);
+    padding: 12px 14px;
+    display: grid;
+    grid-template-columns: 1.18fr 1fr;
+    grid-template-rows: 1fr auto auto;
+    column-gap: 14px;
+    row-gap: 8px;
+    align-items: center;
+  }
+
+  .story-frame {
+    grid-column: 1;
+    grid-row: 1 / 4;
+    aspect-ratio: 16 / 9;
+    max-height: 82dvh;
+    width: 100%;
+  }
+
+  .story-caption-box {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 0;
+    padding: 10px 12px;
+    font-size: 0.86rem;
+    line-height: 1.38;
+    min-height: 0;
+  }
+
+  .story-progress-track {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 0;
+  }
+
+  .story-footer {
+    grid-column: 2;
+    grid-row: 3;
+    margin-top: 0;
+  }
+
+  .overlay-card h1,
+  .overlay-card h2 {
+    font-size: 1.24rem;
+    margin-bottom: 3px;
+  }
+
+  .overlay-card .lead {
+    font-size: 0.82rem;
+    margin-bottom: 8px;
+  }
+
+  .ribbon-badge {
+    font-size: 0.7rem;
+    padding: 2px 10px;
+    margin-bottom: 4px;
+  }
+
+  /* Scrollable inner lists with pinned header & bottom action buttons */
+  .briefing-list,
+  .briefing-orders,
+  .letters-grid,
+  .recipes-book-list,
+  .recipe-book-list,
+  .shop-grid,
+  .credits-box {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    margin-bottom: 6px;
+    padding-right: 4px;
+  }
+
+  .briefing-meta {
+    flex-shrink: 0;
+    margin: 2px 0 4px;
+    font-size: 0.78rem;
+  }
+
+  .recipe-book-card {
+    padding: 6px 10px;
+  }
+
+  .briefing-list {
+    gap: 6px;
+  }
+
+  .briefing-card {
+    padding: 6px 10px;
+  }
+
+  .briefing-step-icon {
+    min-width: 26px;
+    height: 26px;
+    font-size: 0.88rem;
+  }
+
+  .briefing-step-icon .hud-item-svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .kid-letter-card {
+    padding: 10px 12px 9px 14px;
+  }
+
+  .kid-letter-body {
+    font-size: 0.84rem;
+    line-height: 1.4;
+    margin-bottom: 4px;
+  }
+
+  .lose-santa-frame {
+    width: auto;
+    max-height: 36dvh;
+    margin: 0 auto 8px;
+  }
+
+  .shop-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .shop-item {
+    padding: 8px 10px;
+  }
+
+  .overlay-actions {
+    flex-shrink: 0;
+    margin-top: 4px;
+    gap: 8px;
+  }
+
+  .btn,
+  .btn-primary,
+  .btn-secondary {
+    padding: 7px 14px;
+    font-size: 0.86rem;
+  }
+
   .splash-logo {
-    width: min(320px, 56vw);
+    width: min(280px, 50vw);
   }
 }
 
