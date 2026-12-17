@@ -41,11 +41,52 @@ function loadProgress() {
   }
 }
 
+const isTouchDevice = () =>
+  window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+
+async function requestMobileFullscreenAndLandscape(force = false) {
+  if (!force && !isTouchDevice()) return;
+  try {
+    const docEl = document.documentElement;
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      if (docEl.requestFullscreen) {
+        await docEl.requestFullscreen({ navigationUI: 'hide' });
+      } else if (docEl.webkitRequestFullscreen) {
+        await docEl.webkitRequestFullscreen();
+      }
+    }
+  } catch {
+    // Ignore if browser blocks fullscreen (e.g. iOS Safari)
+  }
+  try {
+    if (screen.orientation?.lock) {
+      await screen.orientation.lock('landscape');
+    }
+  } catch {
+    // Ignore if orientation lock is unsupported
+  }
+  renderer.resize();
+}
+
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+    } else {
+      await requestMobileFullscreenAndLandscape(true);
+    }
+  } catch {
+    // Ignore fullscreen toggle errors
+  }
+}
+
 loadProgress();
 game.status = 'splash';
 
 const ui = new UIManager({
   onPressStart: () => {
+    requestMobileFullscreenAndLandscape();
     sound.selectTrackForDay(game.maxUnlockedDay || 1);
     sound.unlockBgm(game.maxUnlockedDay || 1);
     sound.play('click');
@@ -60,12 +101,14 @@ const ui = new UIManager({
     game.status = 'title';
   },
   onStartDay: (dayNum) => {
+    requestMobileFullscreenAndLandscape();
     sound.selectTrackForDay(dayNum);
     sound.unlockBgm(dayNum);
     game.prepareDay(dayNum);
     saveProgress();
   },
   onStartNewGameWithStory: () => {
+    requestMobileFullscreenAndLandscape();
     sound.selectTrackForDay(1);
     sound.unlockBgm(1);
     game.storySlide = 0;
@@ -115,6 +158,7 @@ const ui = new UIManager({
     game.status = 'intro_story';
   },
   onBeginDay: () => {
+    requestMobileFullscreenAndLandscape();
     sound.unlockBgm(game.currentDay);
     game.beginPreparedDay();
   },
@@ -447,6 +491,27 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('resize', () => {
   renderer.resize();
 });
+window.addEventListener('orientationchange', () => {
+  setTimeout(() => renderer.resize(), 150);
+});
+document.addEventListener('fullscreenchange', () => {
+  setTimeout(() => renderer.resize(), 100);
+});
+
+const btnFullscreen = document.getElementById('btn-fullscreen');
+if (btnFullscreen) {
+  btnFullscreen.addEventListener('click', () => {
+    sound.play('click');
+    toggleFullscreen();
+  });
+}
+
+const btnRotateFullscreen = document.getElementById('btn-rotate-fullscreen');
+if (btnRotateFullscreen) {
+  btnRotateFullscreen.addEventListener('click', () => {
+    requestMobileFullscreenAndLandscape(true);
+  });
+}
 
 renderer.resize();
 

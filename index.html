@@ -7,6 +7,7 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
     <meta name="theme-color" content="#8f1116" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Oficina do Noel" />
@@ -78,6 +79,7 @@
         <div class="dock-controls">
           <button id="btn-pause" class="dock-btn" title="Pausar (Espaço)" aria-label="Pausar">⏸️</button>
           <button id="btn-mute" class="dock-btn" title="Alternar som" aria-label="Som">🔊</button>
+          <button id="btn-fullscreen" class="dock-btn" title="Tela cheia" aria-label="Tela cheia">⛶</button>
           <button id="btn-clear-queue" class="dock-btn dock-btn-clear" title="Limpar fila de cliques (Botão Direito ou ESC)">
             <span>✖</span>
             <span id="hud-queue-count" class="queue-count-badge hidden">0</span>
@@ -87,6 +89,17 @@
 
       <!-- Workshop Layout Editor Bar (shown before starting shift when organizing) -->
       <aside id="layout-editor-bar" class="layout-bar hidden"></aside>
+
+      <!-- Portrait Orientation Guard for Mobile/Tablet -->
+      <div id="rotate-overlay" class="rotate-overlay" role="dialog" aria-live="polite">
+        <div class="rotate-card">
+          <img class="rotate-logo" src="./assets/logo.png" alt="Oficina do Noel" />
+          <div class="rotate-phone-icon" aria-hidden="true">📱</div>
+          <h2>Gire o aparelho!</h2>
+          <p>A <strong>Oficina do Noel</strong> foi feita para jogar na horizontal (modo paisagem) em tela cheia.</p>
+          <button id="btn-rotate-fullscreen" class="btn btn-primary" type="button">⛶ Ativar Tela Cheia e Paisagem</button>
+        </div>
+      </div>
 
       <!-- Modal / Screen Overlays -->
       <div id="overlay-backdrop" class="overlay-backdrop">
