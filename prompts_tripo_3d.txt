@@ -1,0 +1,91 @@
+================================================================
+OFICINA DO NOEL (TOY RUSH) — PROMPTS PARA TRIPO 3D
+================================================================
+Pasta para salvar os arquivos .glb:
+/home/erick/Documentos/Antigravity/OficinaDoNoel/assets/models/
+
+Dicas rápidas no Tripo 3D:
+- Exporte todos os modelos em formato .glb (com textura embarcada).
+- Mantenha "no base, no floor" para encaixar limpo no pátio nevado.
+- No Duende (elf.glb), se houver opção de A-Pose/T-Pose + Auto-Rig, pode ativar.
+
+
+----------------------------------------------------------------
+LOTE 1 — MAIOR IMPACTO VISUAL (COMECE POR ESTES)
+----------------------------------------------------------------
+
+1. Duende -> assets/models/elf.glb
+Cute cheerful Christmas workshop elf character standing in A-pose, chibi Animal Crossing proportions, slightly big round head, rosy cheeks, pointy ears, green flared tunic with dark brown leather belt and gold buckle, red-and-white striped sleeves, brown chunky boots, slouchy red Santa hat with white fur trim and pom-pom, stylized cozy 3D game character, matte hand-painted texture, clean silhouette, no base, no floor
+
+2. Casa de Entrega -> assets/models/delivery_house.glb
+Cozy Christmas toy delivery cottage barn, Animal Crossing style 3D building, chunky rounded proportions, warm red wooden plank walls with dark timber beams, thick smooth snowy pitched roof, brick chimney, arched wooden double doors with green pine wreath and red bow, candy-cane porch pillars, warm glowing windows, hanging brass lantern, matte hand-painted textures, clean silhouette, no ground plane
+
+3. Pinheiro Nevado -> assets/models/pine_tree.glb
+Stylized snowy Christmas pine tree, Animal Crossing 3D game asset, chunky rounded layered evergreen foliage covered with thick smooth white snow caps, warm brown tree trunk, tiny pastel Christmas fairy light bulbs, matte hand-painted texture, clean silhouette, no ground base
+
+4. Bancada de Carpintaria -> assets/models/carpentry.glb
+Cozy wooden toy-maker carpentry workbench, Animal Crossing style 3D prop, sturdy chunky honey-oak table with a shiny circular saw blade mounted on top, red metal vise on the corner, stacked small wood planks and wood shavings, matte hand-painted wood texture, clean silhouette, no floor
+
+5. Bancada de Montagem -> assets/models/assembly.glb
+Festive wooden toy assembly workbench, Animal Crossing style 3D prop, chunky oak table decorated with green pine garland along the front edge, small warm brass desk lamp, rolled blue toy blueprint, wooden mallet and tiny tools, matte hand-painted texture, clean silhouette, no floor
+
+6. Estação de Costura -> assets/models/sewing.glb
+Charming vintage red-and-gold sewing machine mounted on a chunky rustic wooden sewing table, colorful thread spools and folded festive plaid fabric on the table, Animal Crossing style 3D game prop, matte hand-painted texture, clean silhouette, no floor
+
+7. Trenó do Papai Noel -> assets/models/sleigh.glb
+Ornate cranberry-red and golden Santa Claus sleigh with curved golden runners, plush green seat cushion, and a bulging burlap sack overflowing with wrapped gifts and holly leaves, Animal Crossing style 3D game prop, chunky rounded proportions, matte hand-painted texture, no ground
+
+
+----------------------------------------------------------------
+LOTE 2 — ESTAÇÕES DE INSUMOS E RECICLAGEM
+----------------------------------------------------------------
+
+8. Pilha de Madeira -> assets/models/wood_source.glb
+Rustic chunky wooden rack neatly stacked with rounded pine firewood logs showing warm cream end-grain, Animal Crossing style 3D game prop, matte hand-painted wood texture, clean silhouette, no floor
+
+9. Bancada de Pintura -> assets/models/paint_source.glb
+Small chunky wooden craft table holding open red, blue, and yellow paint cans with paint drips and wooden paintbrushes, Animal Crossing style 3D game prop, matte hand-painted texture, clean silhouette, no floor
+
+10. Cesto de Tecido -> assets/models/fabric_source.glb
+Cozy rounded woven wicker basket overflowing with colorful rolled blue, red, and cream plush fabric rolls and fluffy white cotton stuffing, Animal Crossing style 3D game prop, matte hand-painted texture, clean silhouette, no floor
+
+11. Caixa de Molas -> assets/models/spring_source.glb
+Chunky rustic wooden workshop crate filled with shiny coiled brass and silver clockwork springs and small gears, Animal Crossing style 3D game prop, matte hand-painted texture, clean silhouette, no floor
+
+12. Cesto de Reciclagem -> assets/models/trash.glb
+Chunky rustic wooden workshop barrel bin with dark iron hoop bands and small wooden scraps sticking out of the top, Animal Crossing style 3D game prop, matte hand-painted texture, clean silhouette, no floor
+
+
+----------------------------------------------------------------
+LOTE 3 — OS 10 BRINQUEDOS
+----------------------------------------------------------------
+
+13. Carrinho -> assets/models/car.glb
+Cute chunky red wooden toy race car with yellow wheel rims, Animal Crossing style 3D toy prop, rounded proportions, vibrant matte hand-painted wood and clay texture, clean silhouette, no base
+
+14. Ursinho -> assets/models/bear.glb
+Cute chunky brown plush teddy bear with red bow tie, Animal Crossing style 3D toy prop, rounded proportions, vibrant matte hand-painted wood and clay texture, clean silhouette, no base
+
+15. Cavalinho -> assets/models/horse.glb
+Cute chunky wooden rocking horse with red cloth saddle, Animal Crossing style 3D toy prop, rounded proportions, vibrant matte hand-painted wood and clay texture, clean silhouette, no base
+
+16. Trenzinho -> assets/models/train.glb
+Cute chunky teal and red wooden toy locomotive train with gold chimney, Animal Crossing style 3D toy prop, rounded proportions, vibrant matte hand-painted wood and clay texture, clean silhouette, no base
+
+17. Robô -> assets/models/robot.glb
+Cute chunky retro blue tin wind-up toy robot with yellow eyes and golden key, Animal Crossing style 3D toy prop, rounded proportions, vibrant matte hand-painted wood and clay texture, clean silhouette, no base
+
+18. Boneca -> assets/models/doll.glb
+Cute chunky cloth rag doll in festive red dress with yarn hair buns and yellow bow, Animal Crossing style 3D toy prop, rounded proportions, vibrant matte hand-painted wood and clay texture, clean silhouette, no base
+
+19. Tamborzinho -> assets/models/drum.glb
+Cute chunky festive red and gold toy marching drum with tiny wooden drumsticks, Animal Crossing style 3D toy prop, rounded proportions, vibrant matte hand-painted wood and clay texture, clean silhouette, no base
+
+20. Caixinha Musical -> assets/models/music_box.glb
+Cute chunky purple and gold wooden music box with tiny pink ballerina figurine on top, Animal Crossing style 3D toy prop, rounded proportions, vibrant matte hand-painted wood and clay texture, clean silhouette, no base
+
+21. Quebra-Nozes -> assets/models/nutcracker.glb
+Cute chunky festive wooden Christmas nutcracker soldier in red coat and tall black hat, Animal Crossing style 3D toy prop, rounded proportions, vibrant matte hand-painted wood and clay texture, clean silhouette, no base
+
+22. Caixa Surpresa -> assets/models/jack_in_box.glb
+Cute chunky green and gold toy jack-in-the-box with cute clown popping out on a spring, Animal Crossing style 3D toy prop, rounded proportions, vibrant matte hand-painted wood and clay texture, clean silhouette, no base

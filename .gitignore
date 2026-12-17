@@ -1,0 +1,9 @@
+# Local heavy backups & dev dependencies (DO NOT push to GitHub)
+assets/models_raw/
+node_modules/
+.agents/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.log

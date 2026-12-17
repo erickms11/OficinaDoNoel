@@ -1,0 +1,27 @@
+{
+  "name": "Oficina do Noel",
+  "short_name": "Oficina do Noel",
+  "description": "Ajude o Papai Noel a montar e entregar os brinquedos de Natal antes da meia-noite!",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#101d33",
+  "theme_color": "#8f1116",
+  "lang": "pt-BR",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

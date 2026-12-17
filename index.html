@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#8f1116" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Oficina do Noel" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
+    <title>Oficina do Noel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Full-Viewport Diorama Canvas -->
+      <main id="stage-wrap">
+        <canvas id="game-canvas"></canvas>
+        <canvas id="overlay-canvas"></canvas>
+        <div id="carpentry-picker-layer" class="picker-layer"></div>
+        <div id="hover-tooltip" class="tooltip hidden"></div>
+      </main>
+
+      <!-- Floating Top Signboard HUD (Christmas Rush style) -->
+      <header id="top-hud" class="hud-signboard hidden">
+        <div class="signboard-ribbon">
+          <span>🌿</span>
+          <span id="hud-day-label">OFICINA DO NOEL • DIA 1</span>
+          <span>🍓</span>
+        </div>
+        <div class="signboard-body">
+          <div id="hud-orders" class="orders-strip"></div>
+        </div>
+        <div id="hud-clock-dial" class="clock-dial" title="Tempo restante do turno">
+          <div class="clock-holly">🌿🍓</div>
+          <div class="clock-face">
+            <strong id="hud-timer-text">1:15</strong>
+          </div>
+        </div>
+      </header>
+
+      <!-- Clickable Larger Top-Right Recipes Card -->
+      <aside
+        id="recipes-panel"
+        class="recipes-panel hidden"
+        role="button"
+        tabindex="0"
+        title="Clique para abrir o Livro de Receitas"
+      >
+        <div class="recipes-panel-head">
+          <span>📜 Receitas</span>
+        </div>
+        <div id="hud-recipes" class="recipes-list"></div>
+      </aside>
+
+      <!-- Floating Bottom Wooden Dock HUD -->
+      <footer id="bottom-hud" class="hud-dock hidden">
+        <div class="coins-pill" title="Moedas de Natal">
+          <span class="coin-badge">🪙</span>
+          <strong id="hud-coins">0</strong>
+        </div>
+
+        <div class="dock-center-arch">
+          <div id="hud-tray" class="tray-slots" title="Cestinha do Duende"></div>
+        </div>
+
+        <div class="dock-controls">
+          <button id="btn-pause" class="dock-btn" title="Pausar (Espaço)" aria-label="Pausar">⏸️</button>
+          <button id="btn-mute" class="dock-btn" title="Alternar som" aria-label="Som">🔊</button>
+          <button id="btn-clear-queue" class="dock-btn dock-btn-clear" title="Limpar fila de cliques (Botão Direito ou ESC)">
+            <span>✖</span>
+            <span id="hud-queue-count" class="queue-count-badge hidden">0</span>
+          </button>
+        </div>
+      </footer>
+
+      <!-- Workshop Layout Editor Bar (shown before starting shift when organizing) -->
+      <aside id="layout-editor-bar" class="layout-bar hidden"></aside>
+
+      <!-- Modal / Screen Overlays -->
+      <div id="overlay-backdrop" class="overlay-backdrop">
+        <div id="overlay-card" class="overlay-card"></div>
+      </div>
+
+      <!-- Fullscreen Preloader (hides 3D pop-in until all GLBs finish loading) -->
+      <div id="loading-screen" class="loading-screen">
+        <img class="loading-logo" src="./assets/logo.png" alt="Oficina do Noel" />
+        <div class="loading-box">
+          <div class="loading-label">
+            <span id="loading-status-text">🎄 Preparando a Oficina do Noel...</span>
+            <strong id="loading-pct">0%</strong>
+          </div>
+          <div class="loading-bar-track">
+            <div id="loading-bar-fill" class="loading-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three/three.module.js",
+          "three/addons/": "./vendor/three/addons/"
+        }
+      }
+    </script>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
