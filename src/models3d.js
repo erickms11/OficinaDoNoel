@@ -10,7 +10,7 @@ export const TILE_3D = 2.0;
  * Any missing file falls back silently to the built-in procedural 3D model.
  */
 export const GLB_OVERRIDES = {
-  elf: './assets/models/elf.glb',
+  elf: './assets/models/elf.glb?v=2',
   delivery_house: './assets/models/delivery_house.glb',
   pine_tree: './assets/models/pine_tree.glb',
   carpentry: './assets/models/carpentry.glb',

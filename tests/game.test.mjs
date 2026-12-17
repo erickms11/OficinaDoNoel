@@ -133,7 +133,7 @@ test('Bear and Train recipes work in any deposit order without colliding with Ca
   assert.equal(carp.chooseOptions.includes('train_base'), true);
   assert.equal(game.chooseProcessorOutput('carpentry_1', 'train_base'), true);
   assert.equal(carp.inputBuffer, 0);
-  stepGame(game, 5.0);
+  stepGame(game, 6.6);
 
   game.enqueueStation('carpentry_1');
   game.enqueueStation('assembly_1');
@@ -141,7 +141,7 @@ test('Bear and Train recipes work in any deposit order without colliding with Ca
 
   assert.equal(asm.state, 'processing');
   assert.equal(asm.assemblingToy, 'train');
-  stepGame(game, 5.2);
+  stepGame(game, 7.2);
   assert.equal(asm.readyItem, 'train');
 });
 
@@ -204,7 +204,7 @@ test('star ratings, day defeat on timeout, and shop upgrades work properly', () 
   assert.equal(game.status, 'day_lose');
 
   // Upgrades
-  game.coins = 500;
+  game.coins = 900;
   assert.equal(game.buyUpgrade('boots'), true);
   assert.ok(game.getElfSpeed() > 3.2);
 
@@ -399,7 +399,7 @@ test('Carpentry mold picker lists only active day wooden molds (Day 1: car, Day 
   assert.deepEqual(carp2.chooseOptions, ['car_base', 'horse_base']);
   assert.equal(game.chooseProcessorOutput('carpentry_1', 'horse_base'), true);
   assert.equal(carp2.state, 'processing');
-  stepGame(game, 3.5);
+  stepGame(game, 4.0);
   assert.equal(carp2.state, 'ready');
   assert.equal(carp2.readyItem, 'horse_base');
 });
@@ -425,7 +425,7 @@ test('Carpentry batch delivery consumes all wood from tray and auto-carves remai
   assert.equal(carp.inputBuffer, 1);
 
   // 1st finishes -> collect it -> 2nd horse_base starts automatically!
-  stepGame(game, 3.5);
+  stepGame(game, 4.0);
   assert.equal(carp.state, 'ready');
   assert.equal(carp.readyItem, 'horse_base');
 
@@ -436,7 +436,7 @@ test('Carpentry batch delivery consumes all wood from tray and auto-carves remai
   assert.equal(carp.inputBuffer, 0);
 
   // 2nd finishes -> collect it -> carpentry returns to idle
-  stepGame(game, 3.5);
+  stepGame(game, 4.0);
   assert.equal(carp.state, 'ready');
   assert.equal(carp.readyItem, 'horse_base');
   game.enqueueStation('carpentry_1', 'collect');

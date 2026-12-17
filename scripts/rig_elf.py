@@ -165,6 +165,21 @@ def bind_mesh_to_armature(mesh_obj, arm_obj):
             vgroups[best_b.name].add([v.index], 1.0, "REPLACE")
         print(f"[skin] Assigned nearest bone to {len(unweighted)} loose vertices -> 100% bound")
 
+    # Lock 100% of head, ears, hat, and dangling rear white pom-pom exclusively to Head bone
+    # (In Blender space: -Y is front, +Y is back; arms lie at Y ~= -0.01, while the dangling
+    # hat tail & pom-pom hang behind at Y >= 0.065 down to Z ~= 0.50!)
+    head_vg = mesh_obj.vertex_groups.get("Head") or mesh_obj.vertex_groups.new(name="Head")
+    other_vgs = [vg for vg in mesh_obj.vertex_groups if vg.name != "Head"]
+    head_verts = [
+        v.index
+        for v in mesh_obj.data.vertices
+        if v.co.z >= 0.605 or (v.co.z >= 0.46 and v.co.y >= 0.065)
+    ]
+    for vg in other_vgs:
+        vg.remove(head_verts)
+    head_vg.add(head_verts, 1.0, "REPLACE")
+    print(f"[skin] Locked {len(head_verts)} head/hat/pom-pom vertices exclusively to Head")
+
 
 def create_animations(arm_obj):
     bpy.context.view_layer.objects.active = arm_obj

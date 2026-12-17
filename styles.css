@@ -2342,8 +2342,24 @@ body {
 @media (max-height: 540px), ((max-width: 960px) and (pointer: coarse)) {
   .hud-signboard {
     top: max(10px, env(safe-area-inset-top));
-    transform: translateX(-50%) scale(0.66);
+    transform: translateX(-50%) scale(0.62);
     transform-origin: top center;
+    min-width: 0;
+    max-width: none;
+    padding: 12px 54px 7px 12px;
+  }
+
+  .hud-signboard .orders-strip {
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+
+  .hud-signboard .order-card {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 3px 8px;
+    gap: 4px;
+    font-size: 0.9rem;
   }
 
   .hud-dock {

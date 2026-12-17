@@ -1081,7 +1081,7 @@ export class ToyFactoryGame {
     if (!this.areAllOrdersComplete()) return;
     const dayDef = DAYS[this.currentDay - 1];
     const stars = computeStarRating(this.timeLeft, this.dayDuration);
-    const timeBonus = Math.round(this.timeLeft * 0.5);
+    const timeBonus = Math.round(this.timeLeft * 0.3);
     const completionBonus = dayDef.completionBonus;
     const totalBonus = completionBonus + timeBonus;
 
