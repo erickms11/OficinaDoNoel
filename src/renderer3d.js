@@ -125,7 +125,7 @@ export class WorkshopRenderer3D {
     this.scene.fog = new THREE.Fog(0xdbeefa, 34, 66);
 
     this.camera = new THREE.PerspectiveCamera(36, this.width / this.height, 0.5, 110);
-    this.cameraBaseOffset = new THREE.Vector3(0, 10.4, 15.4);
+    this.cameraBaseOffset = new THREE.Vector3(0, 11.13, 16.48);
     this.cameraLookTarget = new THREE.Vector3(0, 0.7, 0.35);
     this.cameraRestPos = this.cameraLookTarget.clone().add(this.cameraBaseOffset);
     this.zoomFactor = 1.0;
