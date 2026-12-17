@@ -683,7 +683,10 @@ export class UIManager {
       return;
     }
 
-    const overlayKey = `${game.status}:${game.currentDay}:${game.storySlide || 0}:${game.lettersFilterToyId || ''}:${game.coins}:${JSON.stringify(game.upgrades)}:${hasSave}`;
+    const gfxKey = game.graphicsSettings
+      ? `${game.graphicsSettings.quality}:${game.graphicsSettings.fpsCap}:${game.graphicsSettings.showFps}`
+      : '';
+    const overlayKey = `${game.status}:${game.currentDay}:${game.storySlide || 0}:${game.lettersFilterToyId || ''}:${game.coins}:${JSON.stringify(game.upgrades)}:${hasSave}:${gfxKey}`;
     if (overlayKey === this.lastOverlayKey) {
       if (game.status === 'intro_story' || game.status === 'outro_story') {
         const fill = this.card.querySelector('#story-progress-fill');
@@ -704,6 +707,7 @@ export class UIManager {
     this.card.classList.toggle('splash-card', game.status === 'splash');
     this.card.classList.toggle('story-card', game.status === 'intro_story' || game.status === 'outro_story');
     this.card.classList.toggle('gallery-card', game.status === 'gallery');
+    this.card.classList.toggle('day-win-card', game.status === 'day_win');
 
     if (game.status === 'intro_story' || game.status === 'outro_story') {
       const isOutro = game.status === 'outro_story';
@@ -762,6 +766,7 @@ export class UIManager {
                  <button class="btn-secondary" disabled>📂 Carregar Jogo (sem save)</button>`
           }
           <button id="ov-gallery" class="btn-secondary">🎁 Galeria 3D</button>
+          <button id="ov-settings" class="btn-secondary">⚙️ Gráficos</button>
           <button id="ov-credits" class="btn-secondary">📜 Créditos</button>
         </div>
       `;
@@ -769,7 +774,78 @@ export class UIManager {
       this.card.querySelector('#ov-continue')?.addEventListener('click', () => this.callbacks.onStartDay(game.maxUnlockedDay));
       this.card.querySelector('#ov-new')?.addEventListener('click', () => this.callbacks.onResetGame());
       this.card.querySelector('#ov-gallery')?.addEventListener('click', () => this.callbacks.onOpenGallery?.());
+      this.card.querySelector('#ov-settings')?.addEventListener('click', () => this.callbacks.onOpenSettings?.());
       this.card.querySelector('#ov-credits')?.addEventListener('click', () => this.callbacks.onOpenCredits?.());
+      return;
+    }
+
+    if (game.status === 'settings') {
+      const gfx = game.graphicsSettings || { quality: 'high', fpsCap: 60, showFps: false };
+      this.card.innerHTML = `
+        <div class="modal-header-wrap">
+          <span class="modal-badge">⚙️ Desempenho</span>
+          <h2>Gráficos e FPS</h2>
+        </div>
+        <p class="overlay-subtitle">Ajuste a qualidade visual para rodar liso em qualquer PC ou celular!</p>
+        <div class="settings-body">
+          <div class="settings-group">
+            <span class="settings-label">🎨 Qualidade Gráfica</span>
+            <div class="settings-options">
+              <button class="settings-opt-btn ${gfx.quality === 'low' ? 'active' : ''}" data-quality="low" type="button">
+                <strong>⚡ Leve</strong>
+                <small>Sem sombras • Máximo FPS</small>
+              </button>
+              <button class="settings-opt-btn ${gfx.quality === 'medium' ? 'active' : ''}" data-quality="medium" type="button">
+                <strong>⚖️ Médio</strong>
+                <small>Equilibrado • Ideal mobile</small>
+              </button>
+              <button class="settings-opt-btn ${gfx.quality === 'high' ? 'active' : ''}" data-quality="high" type="button">
+                <strong>🌟 Alto</strong>
+                <small>Sombras suaves • Neve total</small>
+              </button>
+            </div>
+          </div>
+          <div class="settings-row-split">
+            <div class="settings-group">
+              <span class="settings-label">🎞️ Limite de FPS</span>
+              <div class="settings-options settings-options-2">
+                <button class="settings-opt-btn ${gfx.fpsCap === 30 ? 'active' : ''}" data-fps="30" type="button">
+                  <strong>30 FPS</strong>
+                  <small>Mais leve</small>
+                </button>
+                <button class="settings-opt-btn ${gfx.fpsCap === 60 ? 'active' : ''}" data-fps="60" type="button">
+                  <strong>60 FPS</strong>
+                  <small>Mais fluido</small>
+                </button>
+              </div>
+            </div>
+            <div class="settings-group">
+              <span class="settings-label">📊 Contador de FPS</span>
+              <div class="settings-options settings-options-2">
+                <button class="settings-opt-btn ${!gfx.showFps ? 'active' : ''}" data-show-fps="0" type="button">
+                  <strong>Ocultar</strong>
+                </button>
+                <button class="settings-opt-btn ${gfx.showFps ? 'active' : ''}" data-show-fps="1" type="button">
+                  <strong>Mostrar</strong>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="ov-settings-close" class="btn-primary">✓ Voltar</button>
+        </div>
+      `;
+      this.card.querySelectorAll('[data-quality]').forEach((btn) => {
+        btn.addEventListener('click', () => this.callbacks.onChangeGraphics?.({ quality: btn.dataset.quality }));
+      });
+      this.card.querySelectorAll('[data-fps]').forEach((btn) => {
+        btn.addEventListener('click', () => this.callbacks.onChangeGraphics?.({ fpsCap: Number(btn.dataset.fps) }));
+      });
+      this.card.querySelectorAll('[data-show-fps]').forEach((btn) => {
+        btn.addEventListener('click', () => this.callbacks.onChangeGraphics?.({ showFps: btn.dataset.showFps === '1' }));
+      });
+      this.card.querySelector('#ov-settings-close')?.addEventListener('click', () => this.callbacks.onCloseSettings?.());
       return;
     }
 
@@ -1053,11 +1129,13 @@ export class UIManager {
         <p class="overlay-subtitle">Respire fundo, tome um chocolate quente e volte quando estiver pronto!</p>
         <div class="btn-row">
           <button id="ov-resume" class="btn-primary">▶ Retomar</button>
+          <button id="ov-pause-settings" class="btn-secondary">⚙️ Gráficos</button>
           <button id="ov-restart-day" class="btn-secondary">↺ Reiniciar Dia</button>
           <button id="ov-title" class="btn-secondary">🏠 Menu Inicial</button>
         </div>
       `;
       this.card.querySelector('#ov-resume').addEventListener('click', () => this.callbacks.onTogglePause());
+      this.card.querySelector('#ov-pause-settings').addEventListener('click', () => this.callbacks.onOpenSettings?.());
       this.card.querySelector('#ov-restart-day').addEventListener('click', () => this.callbacks.onStartDay(game.currentDay));
       this.card.querySelector('#ov-title').addEventListener('click', () => this.callbacks.onGoTitle());
       return;
@@ -1067,16 +1145,20 @@ export class UIManager {
       const b = game.lastDayBreakdown;
       const starsStr = '⭐'.repeat(b.stars) + '☆'.repeat(3 - b.stars);
       this.card.innerHTML = `
-        <div class="modal-header-wrap">
-          <span class="modal-badge">🎉 Turno Concluído</span>
-          <h2>Dia ${b.day} Finalizado!</h2>
-        </div>
-        <div class="stars-row">${starsStr}</div>
-        <div class="breakdown-box">
-          <div class="breakdown-line"><span>⏱️ Tempo restante</span><strong>${Math.ceil(b.timeLeft)}s</strong></div>
-          <div class="breakdown-line"><span>🎁 Bônus de conclusão</span><strong>+${b.completionBonus} 🪙</strong></div>
-          <div class="breakdown-line"><span>⚡ Bônus de velocidade</span><strong>+${b.timeBonus} 🪙</strong></div>
-          <div class="breakdown-line"><span>✨ Total ganho no dia</span><strong>+${b.totalEarned} 🪙</strong></div>
+        <div class="win-hero-stage">
+          <img class="win-celebration-img" src="./assets/day_win.jpg" alt="Papai Noel, duendes e rena comemorando!" />
+          <div class="win-hero-gradient"></div>
+          <div class="win-hero-top">
+            <span class="modal-badge">🎉 Turno Concluído</span>
+            <h2>Dia ${b.day} Finalizado!</h2>
+            <div class="stars-row win-stars-overlay">${starsStr}</div>
+          </div>
+          <div class="win-log-overlay">
+            <div class="win-log-row"><span>⏱️ Tempo</span><strong>${Math.ceil(b.timeLeft)}s</strong></div>
+            <div class="win-log-row"><span>🎁 Conclusão</span><strong>+${b.completionBonus} 🪙</strong></div>
+            <div class="win-log-row"><span>⚡ Velocidade</span><strong>+${b.timeBonus} 🪙</strong></div>
+            <div class="win-log-row win-log-total"><span>✨ Total</span><strong>+${b.totalEarned} 🪙</strong></div>
+          </div>
         </div>
         <div class="btn-row">
           <button id="ov-shop" class="btn-primary">🛍️ Loja da Oficina (${game.coins} 🪙)</button>

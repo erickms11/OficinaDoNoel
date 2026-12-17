@@ -21,7 +21,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=11" />
   </head>
   <body>
     <div id="app">
@@ -31,6 +31,7 @@
         <canvas id="overlay-canvas"></canvas>
         <div id="carpentry-picker-layer" class="picker-layer"></div>
         <div id="hover-tooltip" class="tooltip hidden"></div>
+        <div id="fps-badge" class="fps-badge hidden">60 FPS</div>
       </main>
 
       <!-- Floating Top Signboard HUD (Christmas Rush style) -->
@@ -129,6 +130,6 @@
         }
       }
     </script>
-    <script type="module" src="./src/main.js"></script>
+    <script type="module" src="./src/main.js?v=11"></script>
   </body>
 </html>

@@ -58,18 +58,32 @@ function loadGLBCached(key) {
 
 export async function preloadAllModels(onProgress = null) {
   const keys = Object.keys(GLB_OVERRIDES);
-  const total = keys.length;
+  const total = keys.length + 1; // +1 for wooden floor texture
   let loaded = 0;
   if (onProgress) onProgress(0, total);
 
-  await Promise.all(
-    keys.map((key) =>
+  const floorTexPromise =
+    typeof window !== 'undefined'
+      ? new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve();
+          img.onerror = () => resolve();
+          img.src = './assets/floor_tile.png';
+        }).then(() => {
+          loaded += 1;
+          if (onProgress) onProgress(loaded, total);
+        })
+      : Promise.resolve();
+
+  await Promise.all([
+    floorTexPromise,
+    ...keys.map((key) =>
       loadGLBCached(key).then(() => {
         loaded += 1;
         if (onProgress) onProgress(loaded, total);
       })
-    )
-  );
+    ),
+  ]);
 
   // Wait for every tryAttachGLB() already queued in the scene to finish attaching
   if (pendingAttachments.length > 0) {
@@ -1135,19 +1149,32 @@ export function createEnvironment3D(textureLoader = null) {
     env.add(hill);
   }
 
-  // Wood plank texture for the 3 work decks
-  let deckTopMat = mat(0xc88c52, { roughness: 0.82 });
+  // Wood plank texture for the 3 work decks — starts with warm wood color immediately
+  // so the floor is NEVER black/invisible while floor_tile.png downloads on mobile
+  const deckTopMat = new THREE.MeshStandardMaterial({
+    color: 0xc88c52,
+    roughness: 0.8,
+    metalness: 0.04,
+  });
   if (textureLoader) {
-    const woodTex = textureLoader.load('./assets/floor_tile.png');
-    woodTex.wrapS = THREE.RepeatWrapping;
-    woodTex.wrapT = THREE.RepeatWrapping;
-    woodTex.repeat.set(3, 2);
-    woodTex.colorSpace = THREE.SRGBColorSpace;
-    deckTopMat = new THREE.MeshStandardMaterial({
-      map: woodTex,
-      roughness: 0.8,
-      metalness: 0.04,
+    const texPromise = new Promise((resolve) => {
+      textureLoader.load(
+        './assets/floor_tile.png',
+        (woodTex) => {
+          woodTex.wrapS = THREE.RepeatWrapping;
+          woodTex.wrapT = THREE.RepeatWrapping;
+          woodTex.repeat.set(3, 2);
+          woodTex.colorSpace = THREE.SRGBColorSpace;
+          deckTopMat.map = woodTex;
+          deckTopMat.color.setHex(0xffffff);
+          deckTopMat.needsUpdate = true;
+          resolve();
+        },
+        undefined,
+        () => resolve()
+      );
     });
+    pendingAttachments.push(texPromise);
   }
 
   const addWoodenDeck = (gx1, gy1, gx2, gy2) => {
@@ -1177,9 +1204,10 @@ export function createEnvironment3D(textureLoader = null) {
   const low = addWoodenDeck(-0.25, 5.35, 7.65, 8.25);
   env.add(createFenceLine3D(low.p1.x + 0.2, low.p2.z, low.p2.x - 0.2, low.p2.z, false));
 
-  // Rounded 3D Cobblestone Crossroads
+  // Rounded 3D Cobblestone Crossroads (batched into 1 InstancedMesh draw call for high FPS!)
   const stonePalette = [0x9aa6b4, 0x8c99a8, 0xabb6c2, 0x7e8c9c];
-  const addCobblestones = (gx1, gy1, gx2, gy2, seedBase) => {
+  const stoneInstances = [];
+  const collectCobblestones = (gx1, gy1, gx2, gy2, seedBase) => {
     const p1 = gridToWorld(gx1, gy1);
     const p2 = gridToWorld(gx2, gy2);
     const cols = Math.max(2, Math.floor((p2.x - p1.x) / 0.65));
@@ -1193,21 +1221,35 @@ export function createEnvironment3D(textureLoader = null) {
         const sx = p1.x + (c + 0.5) * cw + (seededRand(s) - 0.5) * cw * 0.18;
         const sz = p1.z + (r + 0.5) * cd + (seededRand(s + 1) - 0.5) * cd * 0.18;
         const col = stonePalette[Math.floor(seededRand(s + 2) * stonePalette.length)];
-        const stone = new THREE.Mesh(
-          new THREE.CylinderGeometry(cw * 0.4, cw * 0.44, 0.08, 8),
-          mat(col, { roughness: 0.88 })
-        );
-        stone.scale.set(1, 1, cd / cw);
-        stone.position.set(sx, 0.04, sz);
-        stone.receiveShadow = true;
-        env.add(stone);
+        stoneInstances.push({ sx, sz, scaleX: cw * 0.42, scaleZ: cd * 0.42, col });
       }
     }
   };
 
-  addCobblestones(2.98, 1.85, 4.02, 4.0, 100);
-  addCobblestones(-0.6, 3.98, 10.6, 5.12, 300);
-  addCobblestones(7.75, 5.05, 8.55, 9.6, 700);
+  collectCobblestones(2.98, 1.85, 4.02, 4.0, 100);
+  collectCobblestones(-0.6, 3.98, 10.6, 5.12, 300);
+  collectCobblestones(7.75, 5.05, 8.55, 9.6, 700);
+
+  if (stoneInstances.length > 0) {
+    const stoneGeo = new THREE.CylinderGeometry(0.95, 1.05, 0.08, 8);
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0.05 });
+    const stoneMesh = new THREE.InstancedMesh(stoneGeo, stoneMat, stoneInstances.length);
+    const dummy = new THREE.Object3D();
+    const colorObj = new THREE.Color();
+    for (let i = 0; i < stoneInstances.length; i++) {
+      const it = stoneInstances[i];
+      dummy.position.set(it.sx, 0.04, it.sz);
+      dummy.scale.set(it.scaleX, 1, it.scaleZ);
+      dummy.updateMatrix();
+      stoneMesh.setMatrixAt(i, dummy.matrix);
+      colorObj.setHex(it.col);
+      stoneMesh.setColorAt(i, colorObj);
+    }
+    stoneMesh.instanceMatrix.needsUpdate = true;
+    if (stoneMesh.instanceColor) stoneMesh.instanceColor.needsUpdate = true;
+    stoneMesh.receiveShadow = true;
+    env.add(stoneMesh);
+  }
 
   // Decorative Top-Right Sleigh Paddock
   const pad1 = gridToWorld(7.15, 0.85);
@@ -1463,6 +1505,236 @@ export function createAssemblyHelper3D() {
   const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), cuffMat);
   hatPom.position.set(0, 0.7, -0.17);
   headGroup.add(hatBrim, hatCone, hatPom);
+
+  enableShadows(group);
+  return { group, bodyGroup, headGroup, leftArm, rightArm };
+}
+
+/**
+ * Cute chibi Carpenter Elf (blue tunic, brown leather apron, brass goggles, amber beanie, hand saw).
+ */
+export function createCarpentryHelper3D() {
+  const group = new THREE.Group();
+  const bodyGroup = new THREE.Group();
+  group.add(bodyGroup);
+
+  const shirtMat = mat(0x2b5c8f, { roughness: 0.78 });
+  const apronMat = mat(0x8d5524, { roughness: 0.82 });
+  const capMat = mat(0xd97706, { roughness: 0.76 });
+  const skinMat = mat(0xffcfa8, { roughness: 0.76 });
+  const cuffMat = mat(0xf6efe4, { roughness: 0.86 });
+  const leatherMat = mat(0x472814, { roughness: 0.75 });
+  const brassMat = mat(0xeab308, { metalness: 0.55, roughness: 0.3 });
+  const steelMat = mat(0xcbd5e1, { metalness: 0.65, roughness: 0.28 });
+
+  // Torso + leather apron + front tool pocket
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.36, 0.58, 14), shirtMat);
+  torso.position.y = 0.56;
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.46, 0.14), apronMat);
+  apron.position.set(0, 0.49, 0.24);
+  const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.06), leatherMat);
+  pocket.position.set(0, 0.43, 0.31);
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.08, 14), leatherMat);
+  belt.position.y = 0.52;
+  bodyGroup.add(torso, apron, pocket, belt);
+
+  for (const sx of [-0.12, 0.12]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.072, 0.24, 10), leatherMat);
+    leg.position.set(sx, 0.2, 0);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.11, 0.21), mat(0x2e1a0e));
+    boot.position.set(sx, 0.06, 0.03);
+    bodyGroup.add(leg, boot);
+  }
+
+  // Left arm (rolled blue sleeve holding wood steady)
+  const leftArm = new THREE.Group();
+  leftArm.position.set(-0.29, 0.76, 0);
+  const lSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.075, 0.24, 10), shirtMat);
+  lSleeve.position.y = -0.12;
+  const lHand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), skinMat);
+  lHand.position.y = -0.28;
+  leftArm.add(lSleeve, lHand);
+  leftArm.rotation.z = -0.22;
+  bodyGroup.add(leftArm);
+
+  // Right arm holding a little carpenter hand saw!
+  const rightArm = new THREE.Group();
+  rightArm.position.set(0.29, 0.76, 0);
+  const rSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.075, 0.24, 10), shirtMat);
+  rSleeve.position.y = -0.12;
+  const rHand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), skinMat);
+  rHand.position.y = -0.28;
+  const sawHandle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.1), mat(0x9c4221));
+  sawHandle.position.set(0, -0.3, 0.08);
+  const sawBlade = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.11, 0.36), steelMat);
+  sawBlade.position.set(0, -0.31, 0.3);
+  rightArm.add(rSleeve, rHand, sawHandle, sawBlade);
+  rightArm.rotation.z = 0.18;
+  bodyGroup.add(rightArm);
+
+  // Head + pointy ears + cute mustache + amber beanie + brass goggles pushed up on forehead
+  const headGroup = new THREE.Group();
+  headGroup.position.y = 1.14;
+  bodyGroup.add(headGroup);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 18, 14), skinMat);
+  headGroup.add(head);
+
+  const eyeMat = mat(0x1f140e, { roughness: 0.25 });
+  const cheekMat = mat(0xff8fa3, { roughness: 0.85 });
+  const hairMat = mat(0x7c4a21, { roughness: 0.85 });
+  for (const side of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.2, 8), skinMat);
+    ear.position.set(side * 0.36, 0.02, 0);
+    ear.rotation.z = -side * 1.25;
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), eyeMat);
+    eye.position.set(side * 0.12, 0.02, 0.31);
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), cheekMat);
+    cheek.scale.set(1.2, 0.7, 0.4);
+    cheek.position.set(side * 0.2, -0.07, 0.28);
+    // Cute brown mustache halves
+    const stache = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), hairMat);
+    stache.scale.set(1.4, 0.65, 0.7);
+    stache.position.set(side * 0.08, -0.1, 0.32);
+    stache.rotation.z = -side * 0.22;
+    headGroup.add(ear, eye, cheek, stache);
+  }
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), mat(0xf4a27e));
+  nose.position.set(0, -0.03, 0.35);
+  headGroup.add(nose);
+
+  // Yellow pencil tucked behind right ear!
+  const pencil = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.24, 6), mat(0xfacc15));
+  pencil.position.set(0.31, 0.1, 0.05);
+  pencil.rotation.x = Math.PI / 2 - 0.3;
+  headGroup.add(pencil);
+
+  // Amber craftsman beanie + brass safety goggles on brim
+  const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.075, 10, 18), cuffMat);
+  hatBrim.rotation.x = Math.PI / 2 - 0.12;
+  hatBrim.position.set(0, 0.2, -0.02);
+  const hatDome = new THREE.Mesh(new THREE.SphereGeometry(0.33, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), capMat);
+  hatDome.position.set(0, 0.2, -0.02);
+  const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), cuffMat);
+  hatPom.position.set(0, 0.54, -0.04);
+  headGroup.add(hatBrim, hatDome, hatPom);
+
+  for (const side of [-1, 1]) {
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.022, 8, 14), brassMat);
+    rim.position.set(side * 0.11, 0.21, 0.3);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 12), mat(0x93c5fd, { roughness: 0.2, metalness: 0.2 }));
+    lens.rotation.x = Math.PI / 2;
+    lens.position.set(side * 0.11, 0.21, 0.3);
+    headGroup.add(rim, lens);
+  }
+
+  enableShadows(group);
+  return { group, bodyGroup, headGroup, leftArm, rightArm };
+}
+
+/**
+ * Cute chibi Seamstress Elf (berry-plum dress, cream collar, golden glasses, pincushion beret, sewing needle & spool).
+ */
+export function createSewingHelper3D() {
+  const group = new THREE.Group();
+  const bodyGroup = new THREE.Group();
+  group.add(bodyGroup);
+
+  const dressMat = mat(0x9d2b6b, { roughness: 0.76 });
+  const tealMat = mat(0x0f766e, { roughness: 0.78 });
+  const creamMat = mat(0xfff5e4, { roughness: 0.85 });
+  const skinMat = mat(0xffcfa8, { roughness: 0.76 });
+  const goldMat = mat(0xfbbf24, { metalness: 0.5, roughness: 0.3 });
+  const hairMat = mat(0x5c3317, { roughness: 0.82 });
+
+  // Flared berry-plum dress + cream collar + golden ribbon sash
+  const dress = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.42, 0.62, 16), dressMat);
+  dress.position.y = 0.54;
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.055, 8, 16), creamMat);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 0.82;
+  const sash = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.31, 0.08, 14), goldMat);
+  sash.position.y = 0.54;
+  bodyGroup.add(dress, collar, sash);
+
+  for (const sx of [-0.11, 0.11]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.064, 0.22, 10), creamMat);
+    leg.position.set(sx, 0.18, 0);
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.1, 0.18), dressMat);
+    shoe.position.set(sx, 0.05, 0.03);
+    bodyGroup.add(leg, shoe);
+  }
+
+  // Left arm holding a colorful pink thread spool
+  const leftArm = new THREE.Group();
+  leftArm.position.set(-0.28, 0.75, 0);
+  const lSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.072, 0.26, 10), tealMat);
+  lSleeve.position.y = -0.13;
+  const lHand = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 8), skinMat);
+  lHand.position.y = -0.28;
+  const spool = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.13, 10), mat(0xf43f5e));
+  spool.position.set(0, -0.29, 0.1);
+  leftArm.add(lSleeve, lHand, spool);
+  leftArm.rotation.z = -0.24;
+  bodyGroup.add(leftArm);
+
+  // Right arm holding a gleaming golden sewing needle!
+  const rightArm = new THREE.Group();
+  rightArm.position.set(0.28, 0.75, 0);
+  const rSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.072, 0.26, 10), tealMat);
+  rSleeve.position.y = -0.13;
+  const rHand = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 8), skinMat);
+  rHand.position.y = -0.28;
+  const needle = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.38, 8), goldMat);
+  needle.position.set(0, -0.3, 0.22);
+  needle.rotation.x = Math.PI / 2;
+  rightArm.add(rSleeve, rHand, needle);
+  rightArm.rotation.z = 0.22;
+  bodyGroup.add(rightArm);
+
+  // Head + cute side hair buns + round golden glasses + berry-red beret with golden bow
+  const headGroup = new THREE.Group();
+  headGroup.position.y = 1.14;
+  bodyGroup.add(headGroup);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), skinMat);
+  headGroup.add(head);
+
+  const eyeMat = mat(0x1f140e, { roughness: 0.25 });
+  const cheekMat = mat(0xff8fa3, { roughness: 0.85 });
+  for (const side of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.19, 8), skinMat);
+    ear.position.set(side * 0.35, 0.02, 0);
+    ear.rotation.z = -side * 1.25;
+    const bun = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), hairMat);
+    bun.position.set(side * 0.3, 0.16, -0.12);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), eyeMat);
+    eye.position.set(side * 0.115, 0.02, 0.3);
+    const glassRim = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.015, 8, 16), goldMat);
+    glassRim.position.set(side * 0.115, 0.02, 0.32);
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), cheekMat);
+    cheek.scale.set(1.2, 0.7, 0.4);
+    cheek.position.set(side * 0.2, -0.07, 0.27);
+    headGroup.add(ear, bun, eye, glassRim, cheek);
+  }
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.018, 0.018), goldMat);
+  bridge.position.set(0, 0.03, 0.32);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), mat(0xf4a27e));
+  nose.position.set(0, -0.03, 0.34);
+  headGroup.add(bridge, nose);
+
+  // Cute festive beret + golden ribbon bow
+  const beretBrim = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.065, 10, 18), creamMat);
+  beretBrim.rotation.x = Math.PI / 2 - 0.18;
+  beretBrim.position.set(0, 0.2, -0.03);
+  const beretTop = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 10), dressMat);
+  beretTop.scale.set(1.08, 0.52, 1.05);
+  beretTop.position.set(0.03, 0.34, -0.06);
+  beretTop.rotation.z = -0.14;
+  const bow = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.07, 0.06), goldMat);
+  bow.position.set(-0.2, 0.27, 0.22);
+  bow.rotation.z = 0.25;
+  headGroup.add(beretBrim, beretTop, bow);
 
   enableShadows(group);
   return { group, bodyGroup, headGroup, leftArm, rightArm };

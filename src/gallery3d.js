@@ -3,9 +3,11 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ITEMS } from './config.js';
 import {
   createAssemblyHelper3D,
+  createCarpentryHelper3D,
   createElf3D,
   createItemMesh3D,
   createReindeer3D,
+  createSewingHelper3D,
   createSleigh3D,
 } from './models3d.js';
 
@@ -26,6 +28,22 @@ export const GALLERY_ENTRIES = [
     emoji: '🔨',
     desc: 'Fica na Bancada de Montagem dando o acabamento final em cada presente.',
     build: () => createAssemblyHelper3D(),
+  },
+  {
+    id: 'carpentry_helper',
+    name: 'Elfo Carpinteiro',
+    category: 'Personagem',
+    emoji: '🪚',
+    desc: 'Com avental de couro, óculos e serrote, esculpe cada base de madeira na Carpintaria!',
+    build: () => createCarpentryHelper3D(),
+  },
+  {
+    id: 'sewing_helper',
+    name: 'Elfa Costureira',
+    category: 'Personagem',
+    emoji: '🧵',
+    desc: 'De boina vinho, óculos redondos e agulha dourada, costura todas as pelúcias com carinho!',
+    build: () => createSewingHelper3D(),
   },
   {
     id: 'reindeer',
@@ -336,7 +354,12 @@ export class GalleryViewer3D {
       if (parts?.mixer) {
         parts.mixer.update(dt);
         if (this.currentEntry?.id === 'elf') this._applyElfAnim();
-      } else if (this.currentEntry?.id === 'helper' && parts?.rightArm) {
+      } else if (
+        (this.currentEntry?.id === 'helper' ||
+          this.currentEntry?.id === 'carpentry_helper' ||
+          this.currentEntry?.id === 'sewing_helper') &&
+        parts?.rightArm
+      ) {
         parts.rightArm.rotation.x = -0.6 + Math.sin(now * 0.008) * 0.45;
       } else if (this.currentEntry?.id === 'reindeer' && parts?.legs) {
         const t = now * 0.006;

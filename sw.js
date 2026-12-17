@@ -1,4 +1,4 @@
-const CACHE_NAME = 'oficina-do-noel-v10';
+const CACHE_NAME = 'oficina-do-noel-v11';
 
 const APP_SHELL = [
   './',
@@ -6,6 +6,8 @@ const APP_SHELL = [
   './styles.css',
   './manifest.webmanifest',
   './assets/logo.png',
+  './assets/floor_tile.png',
+  './assets/day_win.jpg',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './src/main.js',
@@ -71,9 +73,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // App shell (HTML/CSS/JS): Network-First with cache fallback so updates arrive immediately
+  // App shell (HTML/CSS/JS): Network-First bypassing HTTP cache so updates ALWAYS arrive immediately
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-store' })
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();

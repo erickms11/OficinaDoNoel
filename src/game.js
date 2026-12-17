@@ -480,6 +480,51 @@ export class ToyFactoryGame {
     this.elf.waitTimer = 0;
   }
 
+  _findBestPathToStation(startTile, st) {
+    const candidates = [];
+    const seen = new Set();
+    const addCandidate = (gx, gy) => {
+      const k = tileKey(gx, gy);
+      if (seen.has(k)) return;
+      if (gx < 0 || gx >= GRID_COLS || gy < 1 || gy >= GRID_ROWS) return;
+      if (this.blockedTiles.has(k)) return;
+      seen.add(k);
+      candidates.push({ gx, gy });
+    };
+
+    if (st.interactTile) addCandidate(st.interactTile.gx, st.interactTile.gy);
+
+    const cells = this.customLayout?.[st.id]
+      ? this.getStationFootprintCells(st)
+      : [{ gx: st.gx, gy: st.gy }];
+    for (const c of cells) {
+      addCandidate(c.gx, c.gy - 1);
+      addCandidate(c.gx, c.gy + 1);
+      addCandidate(c.gx - 1, c.gy);
+      addCandidate(c.gx + 1, c.gy);
+    }
+
+    // If the elf is already standing directly adjacent to the station, interact immediately (zero detour!)
+    if (candidates.some((t) => t.gx === startTile.gx && t.gy === startTile.gy)) {
+      return [];
+    }
+
+    let bestPath = null;
+    for (const goal of candidates) {
+      const p = findPath(startTile, goal, this.blockedTiles);
+      if (p.length > 0 && (!bestPath || p.length < bestPath.length)) {
+        bestPath = p;
+      }
+    }
+    if (bestPath) return bestPath;
+
+    const fallback = st.interactTile;
+    if (fallback && (startTile.gx !== fallback.gx || startTile.gy !== fallback.gy)) {
+      return findPath(startTile, fallback, this.blockedTiles);
+    }
+    return [];
+  }
+
   _assignNextQueueTarget() {
     if (this.elf.activeTargetStationId || this.actionQueue.length === 0) return;
     const nextId = this.actionQueue.shift();
@@ -489,12 +534,7 @@ export class ToyFactoryGame {
     this.elf.activeTargetStationId = nextId;
     this.elf.waitTimer = 0;
     const startTile = { gx: Math.round(this.elf.gx), gy: Math.round(this.elf.gy) };
-    const goal = st.interactTile;
-    if (startTile.gx === goal.gx && startTile.gy === goal.gy) {
-      this.elf.path = [];
-    } else {
-      this.elf.path = findPath(startTile, goal, this.blockedTiles);
-    }
+    this.elf.path = this._findBestPathToStation(startTile, st);
   }
 
   _updateStations(dt) {

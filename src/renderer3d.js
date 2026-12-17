@@ -5,10 +5,12 @@ import { analyzeAssemblySlots } from './game.js';
 import {
   TILE_3D,
   createAssemblyHelper3D,
+  createCarpentryHelper3D,
   createElf3D,
   createEnvironment3D,
   createItemMesh3D,
   createReindeer3D,
+  createSewingHelper3D,
   createStationModel3D,
   gridToWorld,
 } from './models3d.js';
@@ -125,7 +127,7 @@ export class WorkshopRenderer3D {
     this.scene.fog = new THREE.Fog(0xdbeefa, 34, 66);
 
     this.camera = new THREE.PerspectiveCamera(36, this.width / this.height, 0.5, 110);
-    this.cameraBaseOffset = new THREE.Vector3(0, 11.13, 16.48);
+    this.cameraBaseOffset = new THREE.Vector3(0, 11.91, 17.63);
     this.cameraLookTarget = new THREE.Vector3(0, 0.7, 0.35);
     this.cameraRestPos = this.cameraLookTarget.clone().add(this.cameraBaseOffset);
     this.zoomFactor = 1.0;
@@ -187,6 +189,14 @@ export class WorkshopRenderer3D {
     this.assemblyHelper = createAssemblyHelper3D();
     this.scene.add(this.assemblyHelper.group);
 
+    // Ambient NPC 1B: Carpenter elf sawing at Carpentry bench 1
+    this.carpentryHelper = createCarpentryHelper3D();
+    this.scene.add(this.carpentryHelper.group);
+
+    // Ambient NPC 1C: Seamstress elf stitching at Sewing station 1
+    this.sewingHelper = createSewingHelper3D();
+    this.scene.add(this.sewingHelper.group);
+
     // Ambient NPC 2: Rudolph reindeer galloping across the middle cobblestone avenue
     this.reindeer = createReindeer3D();
     this.reindeer.group.visible = false;
@@ -209,13 +219,17 @@ export class WorkshopRenderer3D {
     this.projVec = new THREE.Vector3();
     this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.lastTime = null;
+    this.graphicsQuality = 'high';
+    this.maxPixelRatio = 2;
   }
 
   _setupLighting() {
     // Physically-based Image-Based Lighting (IBL) via RoomEnvironment so all PBR GLBs look warm & never dark
+    this.envTex = null;
     try {
       const pmrem = new THREE.PMREMGenerator(this.renderer);
       const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      this.envTex = envTex;
       this.scene.environment = envTex;
       if ('environmentIntensity' in this.scene) {
         this.scene.environmentIntensity = 0.25;
@@ -315,11 +329,12 @@ export class WorkshopRenderer3D {
       this.scene.background.copy(c.skyDay).lerp(c.skySunset, k);
       this.scene.fog.color.copy(c.fogDay).lerp(c.fogSunset, k);
       this.sunLight.color.copy(c.sunDay).lerp(c.sunSunset, k);
-      this.sunLight.intensity = 1.28 + (1.02 - 1.28) * k;
+      const isLow = this.graphicsQuality === 'low';
+      this.sunLight.intensity = 1.28 + (1.02 - 1.28) * k + (isLow ? 0.35 : 0);
       this.sunLight.position.set(11 + 4 * k, 20 - 8 * k, 12 - 2 * k);
       this.hemiLight.color.copy(c.hemiSkyDay).lerp(c.hemiSkySunset, k);
       this.hemiLight.groundColor.copy(c.hemiGndDay).lerp(c.hemiGndSunset, k);
-      this.hemiLight.intensity = 0.56 + (0.46 - 0.56) * k;
+      this.hemiLight.intensity = 0.56 + (0.46 - 0.56) * k + (isLow ? 0.72 : 0);
       if ('environmentIntensity' in this.scene) {
         this.scene.environmentIntensity = 0.25 + (0.19 - 0.25) * k;
       }
@@ -330,11 +345,12 @@ export class WorkshopRenderer3D {
       this.scene.background.copy(c.skySunset).lerp(c.skyNight, k);
       this.scene.fog.color.copy(c.fogSunset).lerp(c.fogNight, k);
       this.sunLight.color.copy(c.sunSunset).lerp(c.sunNight, k);
-      this.sunLight.intensity = 1.02 + (0.46 - 1.02) * k;
+      const isLow = this.graphicsQuality === 'low';
+      this.sunLight.intensity = 1.02 + (0.46 - 1.02) * k + (isLow ? 0.38 : 0);
       this.sunLight.position.set(15 - 24 * k, 12 + 4 * k, 10);
       this.hemiLight.color.copy(c.hemiSkySunset).lerp(c.hemiSkyNight, k);
       this.hemiLight.groundColor.copy(c.hemiGndSunset).lerp(c.hemiGndNight, k);
-      this.hemiLight.intensity = 0.46 + (0.34 - 0.46) * k;
+      this.hemiLight.intensity = 0.46 + (0.34 - 0.46) * k + (isLow ? 0.68 : 0);
       if ('environmentIntensity' in this.scene) {
         this.scene.environmentIntensity = 0.19 + (0.12 - 0.19) * k;
       }
@@ -388,9 +404,68 @@ export class WorkshopRenderer3D {
     }
   }
 
+  applyGraphicsSettings({ quality = 'high' } = {}) {
+    const q = quality === 'low' || quality === 'medium' ? quality : 'high';
+    this.graphicsQuality = q;
+
+    if (q === 'low') {
+      this.maxPixelRatio = 0.85;
+      this.renderer.shadowMap.enabled = false;
+      this.renderer.toneMappingExposure = 1.04;
+      if (this.sunLight) this.sunLight.castShadow = false;
+      this.scene.environment = null;
+      if (this.hemiLight) this.hemiLight.intensity = 1.25;
+      if (this.fillLight) this.fillLight.intensity = 0.65;
+      for (const pl of this.warmLampLights || []) pl.visible = false;
+      if (this.snowPoints) this.snowPoints.visible = false;
+    } else if (q === 'medium') {
+      this.maxPixelRatio = 1.25;
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.toneMappingExposure = 0.84;
+      if (this.sunLight) {
+        this.sunLight.castShadow = true;
+        this.sunLight.shadow.mapSize.set(1024, 1024);
+        this.sunLight.shadow.map?.dispose();
+        this.sunLight.shadow.map = null;
+      }
+      this.scene.environment = this.envTex;
+      if (this.hemiLight) this.hemiLight.intensity = 0.55;
+      if (this.fillLight) this.fillLight.intensity = 0.22;
+      (this.warmLampLights || []).forEach((pl, i) => {
+        pl.visible = i < 2;
+      });
+      if (this.snowPoints) {
+        this.snowPoints.visible = true;
+        this.snowPoints.geometry.setDrawRange(0, 110);
+      }
+    } else {
+      this.maxPixelRatio = 2;
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.toneMappingExposure = 0.84;
+      if (this.sunLight) {
+        this.sunLight.castShadow = true;
+        this.sunLight.shadow.mapSize.set(2048, 2048);
+        this.sunLight.shadow.map?.dispose();
+        this.sunLight.shadow.map = null;
+      }
+      this.scene.environment = this.envTex;
+      if (this.hemiLight) this.hemiLight.intensity = 0.55;
+      if (this.fillLight) this.fillLight.intensity = 0.22;
+      for (const pl of this.warmLampLights || []) pl.visible = true;
+      if (this.snowPoints) {
+        this.snowPoints.visible = true;
+        this.snowPoints.geometry.setDrawRange(0, 260);
+      }
+    }
+
+    this.renderer.shadowMap.needsUpdate = true;
+    this.resize();
+  }
+
   resize() {
     const rect = this.canvas.parentElement.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.maxPixelRatio || 2);
+    const uiDpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(320, Math.floor(rect.width));
     const h = Math.max(320, Math.floor(rect.height));
     this.width = w;
@@ -399,9 +474,9 @@ export class WorkshopRenderer3D {
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
 
-    this.overlayCanvas.width = Math.floor(w * dpr);
-    this.overlayCanvas.height = Math.floor(h * dpr);
-    this.overlayCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.overlayCanvas.width = Math.floor(w * uiDpr);
+    this.overlayCanvas.height = Math.floor(h * uiDpr);
+    this.overlayCtx.setTransform(uiDpr, 0, 0, uiDpr, 0, 0);
 
     const aspect = w / h;
     this.camera.aspect = aspect;
@@ -725,6 +800,62 @@ export class WorkshopRenderer3D {
         this.assemblyHelper.headGroup.rotation.x = 0;
         this.assemblyHelper.headGroup.rotation.y = Math.sin(time * 1.4) * 0.28;
         this.assemblyHelper.bodyGroup.position.y = Math.sin(time * 3.2) * 0.025;
+      }
+    }
+
+    // 1B. Carpenter Elf standing behind Carpentry 1 (sawing while processing!)
+    const carp = game.getStation('carpentry_1');
+    if (this.carpentryHelper && carp) {
+      this.carpentryHelper.group.visible = carp.unlocked;
+      const cp = gridToWorld(carp.gx + 0.5, carp.gy + 0.5);
+      this.carpentryHelper.group.position.set(cp.x - 0.15, 0, cp.z - 1.15);
+      this.carpentryHelper.group.rotation.y = 0;
+
+      if (carp.state === 'processing') {
+        this.carpentryHelper.rightArm.rotation.x = -0.95 + Math.sin(time * 20) * 0.55;
+        this.carpentryHelper.leftArm.rotation.x = -0.55;
+        this.carpentryHelper.headGroup.rotation.x = Math.sin(time * 10) * 0.1;
+        this.carpentryHelper.headGroup.rotation.y = Math.sin(time * 5) * 0.08;
+        this.carpentryHelper.bodyGroup.position.y = Math.abs(Math.sin(time * 10)) * 0.04;
+      } else if (carp.state === 'ready') {
+        this.carpentryHelper.rightArm.rotation.x = -2.2 + Math.sin(time * 10) * 0.25;
+        this.carpentryHelper.leftArm.rotation.x = -2.2 - Math.sin(time * 10) * 0.25;
+        this.carpentryHelper.headGroup.rotation.y = Math.sin(time * 6) * 0.16;
+        this.carpentryHelper.bodyGroup.position.y = Math.abs(Math.sin(time * 7)) * 0.09;
+      } else {
+        this.carpentryHelper.rightArm.rotation.x = -0.3 + Math.sin(time * 2.2) * 0.07;
+        this.carpentryHelper.leftArm.rotation.x = -0.2;
+        this.carpentryHelper.headGroup.rotation.x = 0;
+        this.carpentryHelper.headGroup.rotation.y = Math.sin(time * 1.2 + 1.1) * 0.26;
+        this.carpentryHelper.bodyGroup.position.y = Math.sin(time * 2.8 + 0.7) * 0.022;
+      }
+    }
+
+    // 1C. Seamstress Elf standing behind Sewing 1 (stitching while processing!)
+    const sew = game.getStation('sewing_1');
+    if (this.sewingHelper && sew) {
+      this.sewingHelper.group.visible = sew.unlocked;
+      const sp = gridToWorld(sew.gx + 0.5, sew.gy + 0.5);
+      this.sewingHelper.group.position.set(sp.x + 0.15, 0, sp.z - 1.08);
+      this.sewingHelper.group.rotation.y = 0;
+
+      if (sew.state === 'processing') {
+        this.sewingHelper.rightArm.rotation.x = -1.1 + Math.sin(time * 22) * 0.45;
+        this.sewingHelper.leftArm.rotation.x = -0.85 - Math.sin(time * 22) * 0.22;
+        this.sewingHelper.headGroup.rotation.x = 0.12 + Math.sin(time * 11) * 0.08;
+        this.sewingHelper.headGroup.rotation.y = Math.sin(time * 4) * 0.1;
+        this.sewingHelper.bodyGroup.position.y = Math.abs(Math.sin(time * 11)) * 0.035;
+      } else if (sew.state === 'ready') {
+        this.sewingHelper.rightArm.rotation.x = -2.25 + Math.sin(time * 9.5) * 0.22;
+        this.sewingHelper.leftArm.rotation.x = -2.25 - Math.sin(time * 9.5) * 0.22;
+        this.sewingHelper.headGroup.rotation.y = Math.sin(time * 5.5) * 0.18;
+        this.sewingHelper.bodyGroup.position.y = Math.abs(Math.sin(time * 6.5)) * 0.09;
+      } else {
+        this.sewingHelper.rightArm.rotation.x = -0.32 + Math.sin(time * 2.5 + 1.5) * 0.08;
+        this.sewingHelper.leftArm.rotation.x = -0.28;
+        this.sewingHelper.headGroup.rotation.x = 0;
+        this.sewingHelper.headGroup.rotation.y = Math.sin(time * 1.5 + 2.2) * 0.25;
+        this.sewingHelper.bodyGroup.position.y = Math.sin(time * 3.1 + 1.4) * 0.022;
       }
     }
 

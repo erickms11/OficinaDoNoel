@@ -5,15 +5,52 @@ import { WorkshopRenderer3D } from './renderer3d.js';
 import { UIManager } from './ui.js';
 
 const STORAGE_KEY = 'noel_toy_rush_save_v1';
+const GFX_STORAGE_KEY = 'noel_graphics_v1';
 
 const canvas = document.getElementById('game-canvas');
 const overlayCanvas = document.getElementById('overlay-canvas');
+const fpsBadgeEl = document.getElementById('fps-badge');
 const sound = new SoundManager();
 const renderer = new WorkshopRenderer3D(canvas, overlayCanvas);
 const game = new ToyFactoryGame((ev) => {
   sound.play(ev.type);
   renderer.triggerFeedback(ev, game);
 });
+
+const isTouchDevice = () =>
+  window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+
+function loadGraphicsSettings() {
+  const defaultQuality = isTouchDevice() ? 'medium' : 'high';
+  try {
+    const raw = localStorage.getItem(GFX_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        quality: ['low', 'medium', 'high'].includes(parsed.quality) ? parsed.quality : defaultQuality,
+        fpsCap: parsed.fpsCap === 30 ? 30 : 60,
+        showFps: Boolean(parsed.showFps),
+      };
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return { quality: defaultQuality, fpsCap: 60, showFps: false };
+}
+
+function saveGraphicsSettings(gfx) {
+  try {
+    localStorage.setItem(GFX_STORAGE_KEY, JSON.stringify(gfx));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+let graphicsSettings = loadGraphicsSettings();
+let settingsReturnStatus = 'title';
+game.graphicsSettings = graphicsSettings;
+renderer.applyGraphicsSettings(graphicsSettings);
+if (fpsBadgeEl) fpsBadgeEl.classList.toggle('hidden', !graphicsSettings.showFps);
 
 let hoveredTarget = null;
 let layoutHoverTile = null;
@@ -40,9 +77,6 @@ function loadProgress() {
     // Ignore storage errors
   }
 }
-
-const isTouchDevice = () =>
-  window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 
 async function requestMobileFullscreenAndLandscape(force = false) {
   if (!force && !isTouchDevice()) return;
@@ -111,6 +145,23 @@ const ui = new UIManager({
   },
   onGallerySelect: () => {
     sound.play('click');
+  },
+  onOpenSettings: () => {
+    sound.play('click');
+    settingsReturnStatus = game.status === 'paused' ? 'paused' : 'title';
+    game.status = 'settings';
+  },
+  onCloseSettings: () => {
+    sound.play('click');
+    game.status = settingsReturnStatus || 'title';
+  },
+  onChangeGraphics: (patch) => {
+    sound.play('click');
+    graphicsSettings = { ...graphicsSettings, ...patch };
+    game.graphicsSettings = graphicsSettings;
+    saveGraphicsSettings(graphicsSettings);
+    renderer.applyGraphicsSettings(graphicsSettings);
+    if (fpsBadgeEl) fpsBadgeEl.classList.toggle('hidden', !graphicsSettings.showFps);
   },
   onStartDay: (dayNum) => {
     requestMobileFullscreenAndLandscape();
@@ -444,10 +495,21 @@ canvas.addEventListener(
   { passive: false }
 );
 
-// Register PWA Service Worker
+// Register PWA Service Worker with automatic fresh-version reload
 if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let reloadedForUpdate = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !reloadedForUpdate) {
+        reloadedForUpdate = true;
+        window.location.reload();
+      }
+    });
+    navigator.serviceWorker
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => reg.update().catch(() => {}))
+      .catch(() => {});
   });
 }
 
@@ -482,6 +544,9 @@ window.addEventListener('keydown', (e) => {
   } else if ((game.status === 'credits' || game.status === 'gallery') && e.code === 'Escape') {
     e.preventDefault();
     game.status = 'title';
+  } else if (game.status === 'settings' && e.code === 'Escape') {
+    e.preventDefault();
+    game.status = settingsReturnStatus || 'title';
   } else if (game.status === 'letters' && (e.code === 'Escape' || e.code === 'Enter')) {
     e.preventDefault();
     game.closeLetters();
@@ -555,7 +620,10 @@ preloadAllModels((loaded, total) => {
 });
 
 let prevTime = performance.now();
+let prevRenderTime = prevTime;
 let prevStatus = game.status;
+let fpsFrames = 0;
+let fpsWindowStart = prevTime;
 
 function frame(now) {
   const dt = Math.min(0.05, Math.max(0, (now - prevTime) / 1000));
@@ -591,7 +659,20 @@ function frame(now) {
     prevStatus = game.status;
   }
 
-  renderer.render(game, hoveredTarget, now / 1000, layoutHoverTile);
+  const minRenderInterval = graphicsSettings.fpsCap === 30 ? 1000 / 31 : 0;
+  if (now - prevRenderTime >= minRenderInterval) {
+    prevRenderTime = now;
+    renderer.render(game, hoveredTarget, now / 1000, layoutHoverTile);
+    fpsFrames += 1;
+    if (now - fpsWindowStart >= 500) {
+      const fps = Math.round((fpsFrames * 1000) / (now - fpsWindowStart));
+      if (fpsBadgeEl && graphicsSettings.showFps) {
+        fpsBadgeEl.textContent = `${fps} FPS`;
+      }
+      fpsFrames = 0;
+      fpsWindowStart = now;
+    }
+  }
   ui.renderHUD(game);
   ui.renderLayoutBar(game);
   ui.renderCarpentryPickers(game, (st, y) => renderer.projectStationToScreen(st, y));
