@@ -2127,3 +2127,108 @@ body {
     height: 19px;
   }
 }
+
+/* ==================== Mobile Landscape & Compact Touch HUD ==================== */
+@media (max-height: 540px), ((max-width: 960px) and (pointer: coarse)) {
+  .hud-signboard {
+    top: max(10px, env(safe-area-inset-top));
+    transform: translateX(-50%) scale(0.66);
+    transform-origin: top center;
+  }
+
+  .hud-dock {
+    bottom: max(6px, env(safe-area-inset-bottom));
+    transform: translateX(-50%) scale(0.68);
+    transform-origin: bottom center;
+  }
+
+  .layout-bar {
+    bottom: max(6px, env(safe-area-inset-bottom));
+    transform: translateX(-50%) scale(0.76);
+    transform-origin: bottom center;
+    max-width: 125vw;
+  }
+
+  /* Collapse the tall right-hand recipes panel into a compact tappable button
+     so it never covers the workshop on short mobile screens (tap opens Recipe Book) */
+  .recipes-panel {
+    top: max(10px, env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
+    min-width: 0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border-width: 2.5px;
+  }
+
+  .recipes-panel::before {
+    display: none;
+  }
+
+  .recipes-header {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+    font-size: 0.82rem;
+    gap: 5px;
+  }
+
+  .recipes-list {
+    display: none;
+  }
+
+  .carpentry-picker {
+    transform: translate(-50%, -100%) scale(0.84);
+    transform-origin: bottom center;
+  }
+
+  /* Compact modals & splash for short mobile landscape viewports */
+  .overlay-card {
+    padding: 16px 18px 14px;
+    max-height: 92dvh;
+    border-radius: 18px;
+  }
+
+  .overlay-card h1 {
+    font-size: 1.38rem;
+    margin-bottom: 4px;
+  }
+
+  .overlay-card .lead {
+    font-size: 0.86rem;
+    margin-bottom: 10px;
+  }
+
+  .briefing-list {
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+
+  .briefing-card {
+    padding: 7px 11px;
+  }
+
+  .briefing-step-icon {
+    min-width: 28px;
+    height: 28px;
+    font-size: 0.92rem;
+  }
+
+  .briefing-step-icon .hud-item-svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .overlay-actions {
+    margin-top: 10px;
+    gap: 8px;
+  }
+
+  .btn {
+    padding: 8px 16px;
+    font-size: 0.88rem;
+  }
+
+  .splash-logo {
+    width: min(320px, 56vw);
+  }
+}
